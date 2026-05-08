@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rotterdamse Douwers — Begeleidingssysteem</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800;900&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+
+  --purple:#8A00C4;
+  --purple2:#9B00DC;
+  --purple-dark:#6A0098;
+  --black:#1A1A1A;
+  --black2:#111111;
+  --orange:#F56700;
+  --orange2:#FF7A1A;
+  --green-logo:#2D7A2D;
+  --green:#2E7D32;
+  --green2:#43A047;
+  --amber:#F57C00;
+  --gray:#F5F5F5;
+  --mid:#E8E8E8;
+  --bdr:#D0D0D0;
+  --text:#1A1A1A;
+  --sub:#5A5A6A;
+  --white:#FFFFFF;
+  --radius:8px;
+  --shadow:0 2px 12px rgba(0,0,0,.10);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.18);
+}
+
+html{font-family:'Barlow',sans-serif;background:var(--gray);color:var(--text);font-size:14px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,textarea{font-family:inherit}
+
+.nav{
+  position:fixed;top:0;left:0;right:0;height:62px;
+  background:var(--purple);
+  display:flex;align-items:center;gap:18px;
+  padding:0 28px;z-index:100;
+}
+
+.nav-logo-wrap{
+  background:var(--white);
+  padding:6px 14px 6px 12px;
+  border-radius:5px;
+  line-height:1;
+  flex-shrink:0;
+}
+.nav-logo-line1{
+  display:block;
+  font-family:'Barlow',sans-serif;
+  font-size:13px;font-weight:900;
+  color:var(--green-logo);
+  letter-spacing:-.02em;line-height:1.1;
+}
+.nav-logo-line2{
+  display:block;
+  font-family:'Barlow',sans-serif;
+  font-size:13px;font-weight:900;
+  color:var(--black2);
+  letter-spacing:-.02em;line-height:1.1;
+}
+.nav-badge{
+  background:var(--orange);color:var(--white);
+  font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  padding:4px 10px;border-radius:4px;
+}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:12px;}
+.nav-user{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--orange);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:var(--white);
+}
+.nav-username{font-size:12px;color:rgba(255,255,255,.75);font-weight:500;}
+
+.app{padding-top:62px;min-height:100vh;}
+
+.view{display:none;}
+.view.active{display:block;}
+
+.dash-header{
+  background:var(--black);
+  padding:32px 32px 0;
+  position:relative;overflow:hidden;
+}
+.dash-header::before{
+  content:'';position:absolute;top:0;right:0;
+  width:300px;height:100%;
+  background:var(--purple);
+  clip-path:polygon(30% 0,100% 0,100% 100%,0 100%);
+  opacity:.5;
+}
+.dash-header h1{
+  font-family:'Barlow',sans-serif;
+  font-size:26px;font-weight:900;color:var(--white);
+  margin-bottom:3px;position:relative;z-index:1;
+}
+.dash-header p{font-size:13px;color:rgba(255,255,255,.6);position:relative;z-index:1;}
+.dash-kpis{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:rgba(255,255,255,.08);
+  border-top:1px solid rgba(255,255,255,.1);
+  margin-top:20px;position:relative;z-index:1;
+}
+.kpi{
+  background:rgba(0,0,0,.3);padding:18px 24px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.kpi-num{font-size:28px;font-weight:900;color:var(--white);line-height:1;font-family:'Barlow',sans-serif;}
+.kpi-label{font-size:10px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.07em;font-weight:600;}
+.kpi-sub{font-size:11px;color:var(--orange2);font-weight:500;}
+
+.dash-body{padding:28px 32px;}
+.dash-filters{
+  display:flex;gap:8px;margin-bottom:20px;align-items:center;
+}
+.filter-btn{
+  padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;
+  background:var(--white);border:2px solid var(--mid);color:var(--sub);
+  transition:.15s;
+}
+.filter-btn.active,.filter-btn:hover{
+  background:var(--purple);color:var(--white);border-color:var(--purple);
+}
+.search-input{
+  margin-left:auto;padding:8px 14px 8px 36px;border-radius:20px;
+  border:2px solid var(--mid);font-size:12px;color:var(--text);
+  background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235A5A6A' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 12px center;
+  width:220px;outline:none;font-weight:500;
+}
+.search-input:focus{border-color:var(--purple);}
+
+.jongeren-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:16px;
+}
+.jongere-card{
+  background:#EDE0FF;
+  border-radius:var(--radius);
+  border:none;
+  padding:20px 20px 20px 22px;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+  box-shadow:0 2px 8px rgba(138,0,196,.08);
+}
+.jongere-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:5px;
+  background:var(--purple);
+}
+.jongere-card.status-aandacht::before{background:var(--orange);}
+.jongere-card:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(138,0,196,.15);
+}
+
+.card-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.avatar{
+  width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:900;color:var(--white);flex-shrink:0;
+  font-family:'Barlow',sans-serif;
+}
+.card-info{flex:1;}
+.card-name{font-size:15px;font-weight:700;color:#1A1A2E;}
+.card-meta{font-size:11px;color:#5A4A6E;}
+.status-pill{
+  font-size:10px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;background:none;padding:0;
+  border-radius:0;
+}
+.status-actief  { color:#2E7D32; }
+.status-aandacht{ color:#E65100; }
+.status-nieuw   { color:var(--purple); }
+
+.card-progress{margin-bottom:12px;}
+.progress-label{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:#6A5880;margin-bottom:5px;
+}
+.progress-bar{
+  height:5px;background:rgba(138,0,196,.15);border-radius:3px;overflow:hidden;
+}
+.progress-fill{height:100%;border-radius:3px;background:var(--purple);}
+
+.card-scores{display:flex;gap:7px;flex-wrap:wrap;}
+.score-chip{
+  display:flex;align-items:center;gap:4px;
+  font-size:10px;color:#3A2850;
+  background:rgba(255,255,255,.6);border-radius:4px;padding:3px 7px;font-weight:600;
+}
+.score-dot{width:7px;height:7px;border-radius:50%;}
+
+.card-footer{
+  margin-top:14px;padding-top:12px;border-top:1px solid rgba(138,0,196,.15);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.card-douwer{font-size:11px;color:#6A5880;}
+.card-douwer span{color:#1A1A2E;font-weight:700;}
+.btn-open{
+  font-size:11px;font-weight:800;color:var(--white);
+  background:var(--orange);padding:5px 16px;border-radius:20px;
+  border:none;transition:.15s;
+}
+.btn-open:hover{background:var(--orange2);}
+
+.detail-layout{display:flex;height:calc(100vh - 62px);}
+
+.detail-main{flex:1;overflow-y:auto;min-width:0;}
+.detail-sidebar{
+  width:295px;flex-shrink:0;
+  background:var(--white);border-left:2px solid var(--mid);
+  overflow-y:auto;
+}
+
+.detail-header{
+  background:var(--black);
+  padding:20px 28px 18px;
+  display:flex;align-items:center;gap:16px;
+  border-bottom:4px solid var(--purple);
+  position:sticky;top:0;z-index:10;
+}
+.btn-back{
+  background:rgba(255,255,255,.10);color:var(--white);
+  padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;
+  display:flex;align-items:center;gap:6px;transition:.15s;
+  border:2px solid rgba(255,255,255,.2);
+}
+.btn-back:hover{background:rgba(255,255,255,.2);}
+.btn-back svg{width:14px;height:14px;}
+.detail-avatar{
+  width:46px;height:46px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:900;color:var(--white);
+  border:2px solid rgba(255,255,255,.25);
+  font-family:'Barlow',sans-serif;
+}
+.detail-name{font-size:19px;font-weight:900;color:var(--white);font-family:'Barlow',sans-serif;}
+.detail-meta{font-size:12px;color:rgba(255,255,255,.55);margin-top:1px;}
+.detail-status{
+  margin-left:auto;padding:5px 14px;border-radius:20px;
+  font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+}
+
+.tab-bar{
+  display:flex;gap:0;padding:0 28px;
+  background:#222222;border-bottom:1px solid rgba(255,255,255,.1);
+}
+.tab-btn{
+  padding:13px 16px;font-size:12px;font-weight:600;
+  color:rgba(255,255,255,.5);background:none;border-bottom:3px solid transparent;
+  transition:.15s;white-space:nowrap;
+}
+.tab-btn.active{color:var(--white);border-bottom-color:var(--purple2);}
+.tab-btn:hover:not(.active){color:rgba(255,255,255,.8);}
+
+.tab-content{display:none;padding:24px 28px;}
+.tab-content.active{display:block;}
+
+.handleiding-block{
+  background:var(--white);border-radius:var(--radius);
+  border:2px solid var(--mid);margin-bottom:16px;overflow:hidden;
+}
+.h-header{
+  background:var(--gray);padding:16px 20px;
+  display:flex;align-items:flex-start;gap:14px;
+  border-bottom:2px solid var(--mid);
+}
+.h-icon{
+  width:38px;height:38px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+}
+.h-title{font-size:14px;font-weight:800;color:var(--text);}
+.h-meta{font-size:11px;color:var(--sub);margin-top:2px;}
+.h-doel{
+  font-size:12px;color:var(--text);background:var(--white);
+  border-radius:5px;padding:8px 12px;border-left:4px solid var(--purple);
+  margin-top:8px;font-weight:500;
+}
+
+.h-body{padding:16px 20px;}
+
+.moments-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin-bottom:10px;}
+.moment-row{
+  display:flex;align-items:center;gap:12px;padding:9px 12px;
+  border-radius:6px;margin-bottom:5px;
+  border:2px solid var(--mid);background:var(--white);transition:.15s;
+}
+.moment-row:hover{border-color:var(--purple);background:var(--gray);}
+.moment-row.done{background:#F3E5F5;border-color:#CE93D8;}
+.moment-check{
+  width:20px;height:20px;border-radius:5px;border:2px solid var(--mid);
+  flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:.15s;background:var(--white);
+}
+.moment-check.checked{background:var(--purple);border-color:var(--purple);}
+.moment-check svg{display:none;width:11px;height:11px;}
+.moment-check.checked svg{display:block;}
+.moment-label{flex:1;font-size:13px;font-weight:600;color:var(--text);}
+.moment-row.done .moment-label{color:var(--sub);text-decoration:line-through;}
+.moment-date-input{
+  font-size:11px;color:var(--sub);border:2px solid var(--mid);
+  border-radius:4px;padding:3px 7px;background:var(--white);outline:none;
+  width:115px;
+}
+.moment-date-input:focus{border-color:var(--purple);}
+
+.questions-section{margin-top:16px;}
+.questions-toggle{
+  display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;
+  color:var(--purple);background:none;padding:0;margin-bottom:0;
+}
+.questions-toggle svg{transition:.2s;width:14px;height:14px;}
+.questions-toggle.open svg{transform:rotate(90deg);}
+.questions-list{margin-top:10px;display:none;}
+.questions-list.open{display:block;}
+.question-row{
+  display:flex;gap:10px;padding:9px 12px;
+  border-radius:6px;margin-bottom:5px;background:var(--gray);
+  border-left:3px solid var(--purple);
+}
+.q-theme{
+  min-width:80px;font-size:10px;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;padding:2px 8px;border-radius:3px;
+  background:var(--purple);color:var(--white);align-self:flex-start;
+  white-space:nowrap;margin-top:1px;
+}
+.q-text{font-size:12.5px;color:var(--text);line-height:1.5;}
+
+.notes-section{margin-top:16px;}
+.notes-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin-bottom:8px;}
+.notes-area{
+  width:100%;border:2px solid var(--mid);border-radius:7px;
+  padding:11px 13px;font-size:13px;color:var(--text);
+  resize:vertical;min-height:80px;outline:none;transition:.15s;
+  font-family:inherit;line-height:1.55;background:var(--white);
+}
+.notes-area:focus{border-color:var(--purple);}
+.notes-hint{font-size:10.5px;color:var(--sub);margin-top:4px;font-style:italic;}
+
+.sidebar-section{padding:18px 20px;border-bottom:1px solid var(--mid);}
+.sidebar-section:last-child{border-bottom:none;}
+.sidebar-title{
+  font-size:10px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.09em;color:var(--purple);margin-bottom:14px;
+  padding-bottom:6px;border-bottom:2px solid var(--mid);
+}
+.big5-chart-wrap{position:relative;width:100%;aspect-ratio:1;}
+.big5-scores{margin-top:14px;display:flex;flex-direction:column;gap:7px;}
+.score-row{display:flex;align-items:center;gap:10px;}
+.score-name{font-size:11.5px;color:var(--text);width:110px;flex-shrink:0;font-weight:500;}
+.score-bar-wrap{flex:1;height:6px;background:var(--mid);border-radius:3px;overflow:hidden;}
+.score-bar{height:100%;border-radius:3px;transition:.4s;}
+.score-val{font-size:11px;font-weight:700;width:20px;text-align:right;flex-shrink:0;}
+
+.info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;}
+.info-key{font-size:11.5px;color:var(--sub);}
+.info-val{font-size:11.5px;font-weight:600;color:var(--text);}
+
+.timeline{display:flex;flex-direction:column;gap:0;}
+.tl-item{display:flex;gap:12px;padding-bottom:14px;position:relative;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-dot{
+  width:10px;height:10px;border-radius:50%;flex-shrink:0;
+  margin-top:4px;position:relative;z-index:1;
+}
+.tl-item:not(:last-child) .tl-dot::after{
+  content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);
+  width:1.5px;height:calc(100% + 14px);background:var(--mid);
+}
+.tl-content{flex:1;}
+.tl-date{font-size:10px;color:var(--sub);}
+.tl-text{font-size:12px;color:var(--text);font-weight:600;}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--sub);}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:.3;}
+.empty-state p{font-size:14px;}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  background:var(--black);color:var(--white);
+  padding:10px 18px;border-radius:8px;font-size:12px;font-weight:600;
+  box-shadow:var(--shadow-lg);opacity:0;transition:.3s;pointer-events:none;
+  display:flex;align-items:center;gap:8px;
+}
+.toast.show{opacity:1;}
+.toast-dot{width:7px;height:7px;border-radius:50%;background:var(--purple2);}
+
+</style>
+</head>
+<body>
+
+<nav class="nav">
+
+  <div class="nav-logo-wrap">
+    <span class="nav-logo-line1">rotterdamse</span>
+    <span class="nav-logo-line2">douwers</span>
+  </div>
+  <div class="nav-badge">Begeleidingssysteem · Prototype</div>
+  <div class="nav-right">
+    <span class="nav-username">Zorgorganisator</span>
+    <div class="nav-user">ZO</div>
+  </div>
+</nav>
+
+<div class="app">
+
+<div class="view active" id="view-dashboard">
+
+  <div class="dash-header">
+    <h1>Jongeren overzicht</h1>
+    <p>Alle actieve trajecten van jouw afdeling</p>
+    <div class="dash-kpis">
+      <div class="kpi">
+        <span class="kpi-num">12</span>
+        <span class="kpi-label">Actieve trajecten</span>
+        <span class="kpi-sub">↑ 2 deze maand</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-num">8</span>
+        <span class="kpi-label">Gesprekken deze week</span>
+        <span class="kpi-sub">3 nog in te plannen</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-num">74%</span>
+        <span class="kpi-label">Gem. voortgang</span>
+        <span class="kpi-sub">Across alle trajecten</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-num">3</span>
+        <span class="kpi-label">Aandacht vereist</span>
+        <span class="kpi-sub">Zie oranje kaarten</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-body">
+    <div class="dash-filters">
+      <button class="filter-btn active" onclick="filterCards(this,'all')">Alle (12)</button>
+      <button class="filter-btn" onclick="filterCards(this,'actief')">Actief (7)</button>
+      <button class="filter-btn" onclick="filterCards(this,'aandacht')">Aandacht (3)</button>
+      <button class="filter-btn" onclick="filterCards(this,'nieuw')">Nieuw (2)</button>
+      <input class="search-input" type="text" placeholder="Zoek jongere..." oninput="searchCards(this.value)">
+    </div>
+
+    <div class="jongeren-grid" id="jongeren-grid"></div>
+  </div>
+</div>
+
+<div class="view" id="view-detail">
+  <div class="detail-layout">
+
+
+    <div class="detail-main" id="detail-main">
+
+      <div class="detail-header" id="detail-header">
+        <button class="btn-back" onclick="showDashboard()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Overzicht
+        </button>
+        <div class="detail-avatar" id="d-avatar"></div>
+        <div>
+          <div class="detail-name" id="d-name"></div>
+          <div class="detail-meta" id="d-meta"></div>
+        </div>
+        <span class="detail-status" id="d-status-badge"></span>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(this,'tab-jongere-vroeg')">📞 Jongere — opstartfase</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-jongere-voortgang')">📊 Jongere — voortgang</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-douwer-vroeg')">🤝 Douwer — opstartfase</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-douwer-voortgang')">🔄 Douwer — voortgang</button>
+      </div>
+
+
+      <div class="tab-content active" id="tab-jongere-vroeg">
+        <div class="handleiding-block">
+          <div class="h-header">
+            <div class="h-icon" style="background:#E8F4FD;">📞</div>
+            <div style="flex:1;">
+              <div class="h-title">Handleiding 1 — Gesprekken met de jongere</div>
+              <div class="h-meta">Telefoongesprekken om de 2 weken &nbsp;·&nbsp; Eerste 2 maanden traject &nbsp;·&nbsp; Uitgevoerd door: Zorgorganisator</div>
+              <div class="h-doel">🎯 <strong>Doel:</strong> Vroegtijdig signaleren hoe de jongere het traject ervaart en waar bijsturing nodig is.</div>
+            </div>
+          </div>
+          <div class="h-body">
+            <div class="moments-title">Gespreksplanning</div>
+            <div id="moments-h1"></div>
+
+            <div class="questions-section">
+              <button class="questions-toggle" onclick="toggleQuestions(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                Suggestievragen bekijken
+              </button>
+              <div class="questions-list" id="ql-h1">
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Hoe gaat het met je traject tot nu toe? Wat gaat goed en wat vind je moeilijk?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Zijn er zaken in je situatie veranderd de afgelopen twee weken die belangrijk zijn om te weten?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Op welk leefgebied heb jij op dit moment de meeste ondersteuning nodig?</span></div>
+                <div class="question-row"><span class="q-theme">Douwer</span><span class="q-text">Hoe verloopt het contact met je Douwer?</span></div>
+                <div class="question-row"><span class="q-theme">Douwer</span><span class="q-text">Heb je het gevoel dat je bij hem of haar terecht kunt?</span></div>
+                <div class="question-row"><span class="q-theme">Organisatie</span><span class="q-text">Is er iets wat Rotterdamse Douwers beter kan doen om jou te ondersteunen?</span></div>
+              </div>
+            </div>
+
+            <div class="notes-section">
+              <div class="notes-label">Notities (intern)</div>
+              <textarea class="notes-area" id="notes-h1" placeholder="Noteer opvallende signalen uit het gesprek. Bespreek intern indien nodig..." oninput="saveNote('h1',this.value)"></textarea>
+              <div class="notes-hint">Notities worden automatisch opgeslagen en zijn alleen zichtbaar voor de zorgorganisator.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="tab-content" id="tab-jongere-voortgang">
+        <div class="handleiding-block">
+          <div class="h-header">
+            <div class="h-icon" style="background:#E8F8F5;">📊</div>
+            <div style="flex:1;">
+              <div class="h-title">Handleiding 2 — Voortgangsgesprekken met de jongere</div>
+              <div class="h-meta">Telefoongesprekken om de 3 maanden &nbsp;·&nbsp; Na de eerste 2 maanden traject &nbsp;·&nbsp; Uitgevoerd door: Zorgorganisator</div>
+              <div class="h-doel">🎯 <strong>Doel:</strong> Voortgang meten op leefgebieden en impact van het traject in kaart brengen.</div>
+            </div>
+          </div>
+          <div class="h-body">
+            <div class="moments-title">Gespreksplanning</div>
+            <div id="moments-h2"></div>
+
+            <div class="questions-section">
+              <button class="questions-toggle" onclick="toggleQuestions(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                Suggestievragen bekijken
+              </button>
+              <div class="questions-list">
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Op welke leefgebieden voel je dat je vooruitgang hebt geboekt ten opzichte van het begin?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Zijn er leefgebieden waar je nog weinig vooruitgang op ervaart? Wat houdt je tegen?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Wat zijn jouw doelen voor de komende periode?</span></div>
+                <div class="question-row"><span class="q-theme">Douwer</span><span class="q-text">Heeft de begeleiding van je Douwer je geholpen om stappen te zetten? Kun je een voorbeeld geven?</span></div>
+                <div class="question-row"><span class="q-theme">Organisatie</span><span class="q-text">Zou je Rotterdamse Douwers aanraden aan iemand in een vergelijkbare situatie? Waarom wel of niet?</span></div>
+              </div>
+            </div>
+
+            <div class="notes-section">
+              <div class="notes-label">Notities (intern)</div>
+              <textarea class="notes-area" id="notes-h2" placeholder="Gebruik dit gesprek ook om te beoordelen of het traject nog aansluit bij de behoeften van de jongere..." oninput="saveNote('h2',this.value)"></textarea>
+              <div class="notes-hint">Notities worden automatisch opgeslagen en zijn alleen zichtbaar voor de zorgorganisator.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="tab-content" id="tab-douwer-vroeg">
+        <div class="handleiding-block">
+          <div class="h-header">
+            <div class="h-icon" style="background:#FEF5E7;">🤝</div>
+            <div style="flex:1;">
+              <div class="h-title">Handleiding 3 — Gesprekken met de Douwer</div>
+              <div class="h-meta">Telefoongesprekken om de 2 weken &nbsp;·&nbsp; Eerste 2 maanden traject &nbsp;·&nbsp; Uitgevoerd door: Zorgorganisator</div>
+              <div class="h-doel">🎯 <strong>Doel:</strong> Vroegtijdig signaleren hoe de Douwer het contact met de jongere ervaart en wat hij observeert.</div>
+            </div>
+          </div>
+          <div class="h-body">
+            <div class="moments-title">Gespreksplanning</div>
+            <div id="moments-h3"></div>
+
+            <div class="questions-section">
+              <button class="questions-toggle" onclick="toggleQuestions(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                Suggestievragen bekijken
+              </button>
+              <div class="questions-list">
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Hoe verloopt het contact met de jongere tot nu toe? Zijn er al eerste stappen gezet?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Op welke leefgebieden zie je dat de jongere op dit moment de meeste uitdagingen ervaart?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Is er iets in de situatie van de jongere veranderd de afgelopen twee weken?</span></div>
+                <div class="question-row"><span class="q-theme">Jongere</span><span class="q-text">Voelt de jongere zich volgens jou op zijn of haar gemak? Kan hij of zij open zijn?</span></div>
+                <div class="question-row"><span class="q-theme">Organisatie</span><span class="q-text">Heeft de jongere voldoende ondersteuning vanuit Rotterdamse Douwers naast jouw begeleiding?</span></div>
+              </div>
+            </div>
+
+            <div class="notes-section">
+              <div class="notes-label">Notities (intern)</div>
+              <textarea class="notes-area" id="notes-h3" placeholder="Noteer signalen over de jongere die aandacht verdienen. Bespreek intern indien nodig..." oninput="saveNote('h3',this.value)"></textarea>
+              <div class="notes-hint">De vragen zijn gericht op wat de Douwer observeert bij de jongere, niet op de beleving van de Douwer zelf.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="tab-content" id="tab-douwer-voortgang">
+        <div class="handleiding-block">
+          <div class="h-header">
+            <div class="h-icon" style="background:#FDEDEC;">🔄</div>
+            <div style="flex:1;">
+              <div class="h-title">Handleiding 4 — Voortgangsgesprekken met de Douwer</div>
+              <div class="h-meta">Telefoongesprekken om de 3 maanden &nbsp;·&nbsp; Na de eerste 2 maanden traject &nbsp;·&nbsp; Uitgevoerd door: Zorgorganisator</div>
+              <div class="h-doel">🎯 <strong>Doel:</strong> Voortgang van de jongere in kaart brengen vanuit het perspectief van de Douwer.</div>
+            </div>
+          </div>
+          <div class="h-body">
+            <div class="moments-title">Gespreksplanning</div>
+            <div id="moments-h4"></div>
+
+            <div class="questions-section">
+              <button class="questions-toggle" onclick="toggleQuestions(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                Suggestievragen bekijken
+              </button>
+              <div class="questions-list">
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Op welke leefgebieden zie je dat de jongere de afgelopen maanden vooruitgang heeft geboekt?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Zijn er leefgebieden waar de jongere weinig beweging laat zien? Wat lijkt dat te veroorzaken?</span></div>
+                <div class="question-row"><span class="q-theme">Traject</span><span class="q-text">Wat zijn volgens jou de belangrijkste doelen voor de jongere in de komende periode?</span></div>
+                <div class="question-row"><span class="q-theme">Jongere</span><span class="q-text">Ervaart de jongere de begeleiding als ondersteunend? Merk je dat hij of zij zich gesteund voelt?</span></div>
+                <div class="question-row"><span class="q-theme">Organisatie</span><span class="q-text">Heeft de jongere voldoende aan het traject of zijn er aanvullende vormen van ondersteuning nodig?</span></div>
+              </div>
+            </div>
+
+            <div class="notes-section">
+              <div class="notes-label">Notities (intern)</div>
+              <textarea class="notes-area" id="notes-h4" placeholder="Gebruik dit gesprek ook om te beoordelen of het traject nog aansluit op de situatie van de jongere..." oninput="saveNote('h4',this.value)"></textarea>
+              <div class="notes-hint">Gebruik dit gesprek ook om te beoordelen of aanpassingen in het traject nodig zijn.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+
+    <div class="detail-sidebar">
+
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Big 5+ Scores</div>
+        <div class="big5-chart-wrap">
+          <canvas id="big5-chart"></canvas>
+        </div>
+        <div class="big5-scores" id="big5-scores"></div>
+        <div style="margin-top:12px;font-size:10.5px;color:var(--sub);font-style:italic;line-height:1.5;">
+          Scores worden bijgewerkt na elk voortgangsgesprek. Schaal: 1 = kritiek · 5 = zelfredzaam.
+        </div>
+      </div>
+
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Trajectinformatie</div>
+        <div class="info-row"><span class="info-key">Startdatum</span><span class="info-val" id="s-startdatum">—</span></div>
+        <div class="info-row"><span class="info-key">Maanden actief</span><span class="info-val" id="s-maanden">—</span></div>
+        <div class="info-row"><span class="info-key">Douwer</span><span class="info-val" id="s-douwer">—</span></div>
+        <div class="info-row"><span class="info-key">Wijk</span><span class="info-val" id="s-wijk">—</span></div>
+        <div class="info-row"><span class="info-key">Status</span><span class="info-val" id="s-status">—</span></div>
+      </div>
+
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Gespreksvoortgang</div>
+        <div style="display:flex;gap:12px;margin-bottom:14px;">
+          <div style="flex:1;background:var(--gray);border-radius:7px;padding:10px 12px;text-align:center;">
+            <div style="font-size:20px;font-weight:600;color:var(--text);" id="s-done">0</div>
+            <div style="font-size:10px;color:var(--sub);">Afgerond</div>
+          </div>
+          <div style="flex:1;background:var(--gray);border-radius:7px;padding:10px 12px;text-align:center;">
+            <div style="font-size:20px;font-weight:600;color:var(--amber);" id="s-open">0</div>
+            <div style="font-size:10px;color:var(--sub);">Nog te doen</div>
+          </div>
+          <div style="flex:1;background:var(--gray);border-radius:7px;padding:10px 12px;text-align:center;">
+            <div style="font-size:20px;font-weight:600;color:var(--text);" id="s-total">0</div>
+            <div style="font-size:10px;color:var(--sub);">Totaal</div>
+          </div>
+        </div>
+        <div class="progress-bar" style="height:7px;">
+          <div class="progress-fill" id="s-progress-bar" style="width:0%;"></div>
+        </div>
+        <div style="font-size:10.5px;color:var(--sub);margin-top:5px;text-align:right;" id="s-progress-pct">0% voltooid</div>
+      </div>
+
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Recente activiteit</div>
+        <div class="timeline" id="s-timeline"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+
+const JONGEREN = [
+  {
+    id:1, naam:"Jayden M.", leeftijd:21, wijk:"Charlois",
+    douwer:"Fatima R.", startdatum:"3 feb 2026", maanden:3,
+    status:"actief", kleur:"#2980B9",
+    big5:{financien:3, huisvesting:4, netwerk:3, gezondheid:4, werk:2, justitie:5},
+    gesprekken:{h1:[true,true,false,false],h2:[false,false,false,false],h3:[true,false,false,false],h4:[false,false,false,false]},
+    notities:{h1:"Jayden geeft aan dat het contact met zijn Douwer goed verloopt. Wel zorgen over financiën.",h2:"",h3:"",h4:""},
+    datums:{h1:["14 feb","28 feb","",""],h2:["","","",""],h3:["16 feb","","",""],h4:["","","",""]},
+    tijdlijn:["3 feb — Traject gestart","14 feb — Gesprek jongere w2","28 feb — Gesprek jongere w4","16 feb — Gesprek Douwer w2"]
+  },
+  {
+    id:2, naam:"Nour A.", leeftijd:19, wijk:"Feijenoord",
+    douwer:"Marcus D.", startdatum:"15 jan 2026", maanden:4,
+    status:"aandacht", kleur:"#E74C3C",
+    big5:{financien:2, huisvesting:2, netwerk:3, gezondheid:2, werk:1, justitie:4},
+    gesprekken:{h1:[true,true,true,true],h2:[true,false,false,false],h3:[true,true,true,false],h4:[false,false,false,false]},
+    notities:{h1:"Nour ervaart veel druk thuis. Financiële situatie is zorgelijk. Afstemmen met schuldhulp.",h2:"Voortgang op huisvesting besproken. Wachtlijst woningcorporatie.",h3:"Douwer signaleert afname motivatie bij jongere.",h4:""},
+    datums:{h1:["29 jan","12 feb","26 feb","12 mrt"],h2:["15 apr","","",""],h3:["31 jan","14 feb","28 feb",""],h4:["","","",""]},
+    tijdlijn:["15 jan — Traject gestart","12 mrt — Gesprek jongere w8","15 apr — Voortgangsgesprek m5","28 feb — Gesprek Douwer w6"]
+  },
+  {
+    id:3, naam:"Kevin O.", leeftijd:23, wijk:"Delfshaven",
+    douwer:"Sarah K.", startdatum:"1 mrt 2026", maanden:2,
+    status:"nieuw", kleur:"#16A085",
+    big5:{financien:3, huisvesting:3, netwerk:2, gezondheid:3, werk:3, justitie:5},
+    gesprekken:{h1:[true,false,false,false],h2:[false,false,false,false],h3:[true,false,false,false],h4:[false,false,false,false]},
+    notities:{h1:"Eerste gesprek positief verlopen. Kevin is gemotiveerd.",h2:"",h3:"",h4:""},
+    datums:{h1:["15 mrt","","",""],h2:["","","",""],h3:["17 mrt","","",""],h4:["","","",""]},
+    tijdlijn:["1 mrt — Traject gestart","15 mrt — Gesprek jongere w2","17 mrt — Gesprek Douwer w2"]
+  },
+  {
+    id:4, naam:"Amira B.", leeftijd:20, wijk:"IJsselmonde",
+    douwer:"Thomas V.", startdatum:"10 okt 2025", maanden:7,
+    status:"actief", kleur:"#8E44AD",
+    big5:{financien:4, huisvesting:5, netwerk:4, gezondheid:4, werk:4, justitie:5},
+    gesprekken:{h1:[true,true,true,true],h2:[true,true,false,false],h3:[true,true,true,true],h4:[true,true,false,false]},
+    notities:{h1:"Traject verloopt uitstekend. Amira heeft werk gevonden.",h2:"",h3:"",h4:""},
+    datums:{h1:["24 okt","7 nov","21 nov","5 dec"],h2:["10 jan","10 apr","",""],h3:["26 okt","9 nov","23 nov","7 dec"],h4:["15 jan","15 apr","",""]},
+    tijdlijn:["10 okt — Traject gestart","5 dec — Gesprek jongere w8","15 apr — Voortgangsgesprek Douwer m8","10 apr — Voortgangsgesprek m8"]
+  },
+  {
+    id:5, naam:"Rodrigo S.", leeftijd:22, wijk:"Hoogvliet",
+    douwer:"Leila M.", startdatum:"5 dec 2025", maanden:5,
+    status:"aandacht", kleur:"#D35400",
+    big5:{financien:2, huisvesting:3, netwerk:2, gezondheid:3, werk:2, justitie:3},
+    gesprekken:{h1:[true,true,true,true],h2:[true,false,false,false],h3:[true,true,false,false],h4:[false,false,false,false]},
+    notities:{h1:"Rodrigo mist meerdere gesprekken. Contact lastig te leggen.",h2:"",h3:"",h4:""},
+    datums:{h1:["19 dec","2 jan","16 jan","30 jan"],h2:["5 apr","","",""],h3:["21 dec","4 jan","",""],h4:["","","",""]},
+    tijdlijn:["5 dec — Traject gestart","30 jan — Gesprek jongere w8","5 apr — Voortgangsgesprek m5","4 jan — Gesprek Douwer w4"]
+  },
+  {
+    id:6, naam:"Lisa T.", leeftijd:18, wijk:"Noord",
+    douwer:"Bastiaan O.", startdatum:"20 feb 2026", maanden:3,
+    status:"nieuw", kleur:"#2ECC71",
+    big5:{financien:4, huisvesting:3, netwerk:4, gezondheid:5, werk:3, justitie:5},
+    gesprekken:{h1:[true,true,false,false],h2:[false,false,false,false],h3:[true,false,false,false],h4:[false,false,false,false]},
+    notities:{h1:"Lisa is sterk gemotiveerd. Wil graag werken maar heeft geen startkwalificatie.",h2:"",h3:"",h4:""},
+    datums:{h1:["6 mrt","20 mrt","",""],h2:["","","",""],h3:["8 mrt","","",""],h4:["","","",""]},
+    tijdlijn:["20 feb — Traject gestart","20 mrt — Gesprek jongere w4","8 mrt — Gesprek Douwer w2"]
+  },
+];
+
+const MOMENTLABELS = {
+  h1:["Week 2 — eerste gesprek","Week 4 — tweede gesprek","Week 6 — derde gesprek","Week 8 — vierde gesprek"],
+  h2:["Maand 5 — eerste gesprek na opstartfase","Maand 8 — tweede gesprek","Maand 11 — derde gesprek","Afsluiting traject — eindgesprek"],
+  h3:["Week 2 — eerste gesprek","Week 4 — tweede gesprek","Week 6 — derde gesprek","Week 8 — vierde gesprek"],
+  h4:["Maand 5 — eerste gesprek na opstartfase","Maand 8 — tweede gesprek","Maand 11 — derde gesprek","Afsluiting traject — eindgesprek"],
+};
+
+const BIG5_LABELS = ["Financiën","Huisvesting","Sociaal netwerk","Gezondheid & Welzijn","Werk & Opl.","Justitie"];
+const BIG5_KEYS   = ["financien","huisvesting","netwerk","gezondheid","werk","justitie"];
+const BIG5_COLORS = ["#C0392B","#2980B9","#16A085","#8E44AD","#D35400","#1E8449"];
+
+let currentJongere = null;
+let big5Chart = null;
+let checkState = {};
+let noteState  = {};
+let dateState  = {};
+
+function initState(j){
+  if(!checkState[j.id]) checkState[j.id] = JSON.parse(JSON.stringify(j.gesprekken));
+  if(!noteState[j.id])  noteState[j.id]  = JSON.parse(JSON.stringify(j.notities));
+  if(!dateState[j.id])  dateState[j.id]  = JSON.parse(JSON.stringify(j.datums));
+}
+
+function scoreColor(v){
+  if(v>=4) return '#8A00C4';
+  if(v===3) return '#F57C00';
+  return '#D32F2F';
+}
+function totalDone(id){
+  const s = checkState[id];
+  return ['h1','h2','h3','h4'].reduce((a,k)=>a+s[k].filter(Boolean).length,0);
+}
+function totalAll(){ return 16; }
+
+function renderDashboard(){
+  const grid = document.getElementById('jongeren-grid');
+  grid.innerHTML = '';
+  JONGEREN.forEach(j => {
+    initState(j);
+    const done = totalDone(j.id);
+    const pct  = Math.round(done/16*100);
+    const b5   = j.big5;
+    const avg  = (Object.values(b5).reduce((a,v)=>a+v,0)/6).toFixed(1);
+    grid.innerHTML += `
+    <div class="jongere-card status-${j.status}" data-id="${j.id}" data-status="${j.status}" data-naam="${j.naam.toLowerCase()}" onclick="openJongere(${j.id})">
+      <div class="card-top">
+        <div class="avatar" style="background:${j.kleur};">${j.naam.split(' ').map(n=>n[0]).join('')}</div>
+        <div class="card-info">
+          <div class="card-name">${j.naam}</div>
+          <div class="card-meta">${j.leeftijd} jaar &nbsp;·&nbsp; ${j.wijk} &nbsp;·&nbsp; ${j.maanden} mnd</div>
+        </div>
+        <span class="status-pill status-${j.status}">${j.status}</span>
+      </div>
+      <div class="card-progress">
+        <div class="progress-label">
+          <span>Gespreksvoortgang</span>
+          <span>${done}/16 gesprekken</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
+      </div>
+      <div class="card-scores">
+        ${BIG5_KEYS.map((k,i)=>`<div class="score-chip"><div class="score-dot" style="background:${scoreColor(b5[k])};"></div>${BIG5_LABELS[i].replace(' & Welzijn','').replace(' & Opl.','')}: ${b5[k]}</div>`).join('')}
+      </div>
+      <div class="card-footer">
+        <div class="card-douwer">Douwer: <span>${j.douwer}</span></div>
+        <button class="btn-open" onclick="event.stopPropagation();openJongere(${j.id})">Openen →</button>
+      </div>
+    </div>`;
+  });
+}
+
+function filterCards(btn, status){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.jongere-card').forEach(c=>{
+    c.style.display = (status==='all'||c.dataset.status===status) ? '' : 'none';
+  });
+}
+function searchCards(q){
+  const lq = q.toLowerCase();
+  document.querySelectorAll('.jongere-card').forEach(c=>{
+    c.style.display = c.dataset.naam.includes(lq) ? '' : 'none';
+  });
+}
+
+function openJongere(id){
+  const j = JONGEREN.find(x=>x.id===id);
+  currentJongere = j;
+  initState(j);
+
+
+  document.getElementById('d-avatar').textContent = j.naam.split(' ').map(n=>n[0]).join('');
+  document.getElementById('d-avatar').style.background = j.kleur;
+  document.getElementById('d-name').textContent = j.naam;
+  document.getElementById('d-meta').textContent = `${j.leeftijd} jaar · ${j.wijk} · Traject gestart: ${j.startdatum}`;
+  const sb = document.getElementById('d-status-badge');
+  sb.textContent = j.status;
+  sb.className = 'detail-status status-'+j.status;
+  sb.style.background = j.status==='actief'?'#F3E5F5':j.status==='aandacht'?'#FFF3E0':'#F3E5F5';
+  sb.style.color = j.status==='actief'?'#2E7D32':j.status==='aandacht'?'#F57C00':'#8A00C4';
+
+
+  document.getElementById('s-startdatum').textContent = j.startdatum;
+  document.getElementById('s-maanden').textContent = j.maanden + ' maanden';
+  document.getElementById('s-douwer').textContent = j.douwer;
+  document.getElementById('s-wijk').textContent = j.wijk;
+  document.getElementById('s-status').textContent = j.status;
+
+
+  ['h1','h2','h3','h4'].forEach(h=>renderMoments(h));
+
+
+  ['h1','h2','h3','h4'].forEach(h=>{
+    document.getElementById('notes-'+h).value = noteState[j.id][h]||'';
+  });
+
+
+  renderBig5(j.big5);
+
+
+  updateProgressCounts();
+
+
+  const tl = document.getElementById('s-timeline');
+  tl.innerHTML = j.tijdlijn.map(t=>`
+    <div class="tl-item">
+      <div class="tl-dot" style="background:var(--purple);"></div>
+      <div class="tl-content">
+        <div class="tl-date">${t.split(' — ')[0]}</div>
+        <div class="tl-text">${t.split(' — ')[1]}</div>
+      </div>
+    </div>`).join('');
+
+
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.querySelectorAll('.tab-content').forEach((c,i)=>c.classList.toggle('active',i===0));
+
+
+  document.getElementById('view-dashboard').classList.remove('active');
+  document.getElementById('view-detail').classList.add('active');
+  document.querySelector('.detail-main').scrollTop = 0;
+}
+
+function renderMoments(h){
+  if(!currentJongere) return;
+  const id   = currentJongere.id;
+  const wrap = document.getElementById('moments-'+h);
+  if(!wrap) return;
+  const labels   = MOMENTLABELS[h];
+  const checked  = checkState[id][h];
+  const dates    = dateState[id][h];
+  wrap.innerHTML = labels.map((lbl,i)=>`
+    <div class="moment-row ${checked[i]?'done':''}" id="mr-${h}-${i}">
+      <div class="moment-check ${checked[i]?'checked':''}" onclick="toggleMoment('${h}',${i})" id="mc-${h}-${i}">
+        <svg viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg>
+      </div>
+      <span class="moment-label">${lbl}</span>
+      <input type="date" class="moment-date-input" value="${dates[i]||''}" placeholder="Datum" oninput="saveDate('${h}',${i},this.value)">
+    </div>`).join('');
+}
+
+function toggleMoment(h, i){
+  if(!currentJongere) return;
+  const id = currentJongere.id;
+  checkState[id][h][i] = !checkState[id][h][i];
+  renderMoments(h);
+  updateProgressCounts();
+  const done = checkState[id][h][i];
+  toast(done ? '✓ Gesprek gemarkeerd als afgerond' : 'Gesprek teruggeplaatst naar open');
+}
+
+function saveNote(h, val){
+  if(!currentJongere) return;
+  noteState[currentJongere.id][h] = val;
+  toast('Notitie opgeslagen');
+}
+function saveDate(h, i, val){
+  if(!currentJongere) return;
+  dateState[currentJongere.id][h][i] = val;
+}
+
+function updateProgressCounts(){
+  if(!currentJongere) return;
+  const done = totalDone(currentJongere.id);
+  const open = 16 - done;
+  const pct  = Math.round(done/16*100);
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-open').textContent = open;
+  document.getElementById('s-total').textContent = 16;
+  document.getElementById('s-progress-bar').style.width = pct+'%';
+  document.getElementById('s-progress-pct').textContent = pct+'% voltooid';
+}
+
+function renderBig5(scores){
+  const vals = BIG5_KEYS.map(k=>scores[k]);
+  const ctx  = document.getElementById('big5-chart').getContext('2d');
+  if(big5Chart) big5Chart.destroy();
+  big5Chart = new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels: BIG5_LABELS,
+      datasets:[{
+        label:'Huidige score',
+        data: vals,
+        backgroundColor:'rgba(26,26,46,0.12)',
+        borderColor:'#1A1A2E',
+        borderWidth:2,
+        pointBackgroundColor: vals.map(v=>scoreColor(v)),
+        pointBorderColor:'#fff',
+        pointBorderWidth:2,
+        pointRadius:5,
+        pointHoverRadius:7,
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      plugins:{legend:{display:false}},
+      scales:{r:{
+        min:0,max:5,
+        ticks:{stepSize:1,font:{size:9},color:'#8A9BB0',backdropColor:'transparent'},
+        grid:{color:'rgba(0,0,0,.07)'},
+        angleLines:{color:'rgba(0,0,0,.07)'},
+        pointLabels:{font:{size:10,weight:'500'},color:'#1C2B3A'},
+      }},
+    }
+  });
+
+
+  const wrap = document.getElementById('big5-scores');
+  wrap.innerHTML = BIG5_KEYS.map((k,i)=>`
+    <div class="score-row">
+      <span class="score-name">${BIG5_LABELS[i]}</span>
+      <div class="score-bar-wrap">
+        <div class="score-bar" style="width:${scores[k]/5*100}%;background:${scoreColor(scores[k])};"></div>
+      </div>
+      <span class="score-val" style="color:${scoreColor(scores[k])};">${scores[k]}</span>
+    </div>`).join('');
+}
+
+function showDashboard(){
+  document.getElementById('view-detail').classList.remove('active');
+  document.getElementById('view-dashboard').classList.add('active');
+  renderDashboard();
+}
+
+function switchTab(btn, tabId){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+}
+
+function toggleQuestions(btn){
+  btn.classList.toggle('open');
+  const ql = btn.nextElementSibling;
+  ql.classList.toggle('open');
+}
+
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
